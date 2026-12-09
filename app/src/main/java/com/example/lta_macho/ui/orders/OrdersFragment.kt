@@ -5,12 +5,16 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.widget.SearchView
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.example.lta_macho.BaseActivity
 import com.example.lta_macho.R
 import com.example.lta_macho.databinding.FragmentOrdersBinding
+import com.journeyapps.barcodescanner.ScanContract
+import com.journeyapps.barcodescanner.ScanOptions
 
 class OrdersFragment : Fragment() {
 
@@ -25,6 +29,15 @@ class OrdersFragment : Fragment() {
     private var currentSearchQuery: String = ""
     private var selectedPengerjaanFilter: String = "Semua"
     private var selectedPembayaranFilter: String = "Semua"
+
+    private val qrScanLauncher = registerForActivityResult(ScanContract()) { result ->
+        if (result.contents != null) {
+            val scannedText = result.contents
+            handleScannedQrResult(scannedText)
+        } else {
+            Toast.makeText(requireContext(), "Batal memindai QR Code", Toast.LENGTH_SHORT).show()
+        }
+    }
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -50,11 +63,70 @@ class OrdersFragment : Fragment() {
             val intent = Intent(requireContext(), ThirdActivity::class.java)
             startActivity(intent)
         }
+
+        binding.btnScanQrOrder.setOnClickListener {
+            startQrScanner()
+        }
     }
 
     override fun onResume() {
         super.onResume()
         loadData()
+    }
+
+    private fun startQrScanner() {
+        val options = ScanOptions().apply {
+            setPrompt("Arahkan kamera ke QR Code Nota WashTrack")
+            setBeepEnabled(true)
+            setOrientationLocked(false)
+            setCaptureActivity(com.journeyapps.barcodescanner.CaptureActivity::class.java)
+        }
+        qrScanLauncher.launch(options)
+    }
+
+    private fun handleScannedQrResult(scannedText: String) {
+        val parts = scannedText.split("|")
+        val orderIdQuery = if (parts.size >= 2) parts[1] else scannedText
+        val platQuery = if (parts.size >= 3) parts[2] else ""
+
+        val orders = orderRepository.getOrders()
+        val matchedOrder = orders.find {
+            it.id.equals(orderIdQuery, ignoreCase = true) ||
+                    it.platNomor.equals(orderIdQuery, ignoreCase = true) ||
+                    (platQuery.isNotEmpty() && it.platNomor.contains(platQuery, ignoreCase = true))
+        }
+
+        if (matchedOrder != null) {
+            showUpdateStatusDialog(matchedOrder)
+        } else {
+            AlertDialog.Builder(requireContext())
+                .setTitle("Hasil Scan QR Code")
+                .setMessage("Teks QR: $scannedText\n\nData antrean tidak ditemukan di database lokal.")
+                .setPositiveButton("OK", null)
+                .show()
+        }
+    }
+
+    private fun showUpdateStatusDialog(order: Order) {
+        AlertDialog.Builder(requireContext())
+            .setTitle("Hasil Scan QR Antrean (${order.id})")
+            .setMessage("Pelanggan: ${order.namaPelanggan}\nPlat: ${order.platNomor}\nLayanan: ${order.jenisLayanan}\nStatus Saat Ini: ${order.statusPengerjaan}\n\nPilih aksi pembaruan status pengerjaan:")
+            .setPositiveButton("Tandai Selesai") { dialog, _ ->
+                orderRepository.updateOrderStatus(order.id, "Selesai")
+                Toast.makeText(requireContext(), "Status Antrean diperbarui menjadi Selesai!", Toast.LENGTH_SHORT).show()
+                loadData()
+                dialog.dismiss()
+            }
+            .setNeutralButton("Tandai Dicuci") { dialog, _ ->
+                orderRepository.updateOrderStatus(order.id, "Dicuci")
+                Toast.makeText(requireContext(), "Status Antrean diperbarui menjadi Dicuci!", Toast.LENGTH_SHORT).show()
+                loadData()
+                dialog.dismiss()
+            }
+            .setNegativeButton("Batal") { dialog, _ ->
+                dialog.dismiss()
+            }
+            .show()
     }
 
     private fun loadData() {

@@ -230,7 +230,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:columnCount="2"
-                android:rowCount="3"
+                android:rowCount="4"
                 android:useDefaultMargins="false">
 
                 <!-- 1. Card Input Transaksi -->
@@ -345,14 +345,70 @@
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
-                <!-- 3. Card Catatan Operasional (CRUD 1 Note) -->
+                <!-- 3. Card Scan QR Antrean (Camera Scan - Meeting 14) -->
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/cardScanQrHome"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_columnWeight="1"
+                    android:layout_rowWeight="1"
+                    android:layout_marginEnd="6dp"
+                    android:layout_marginBottom="12dp"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:foreground="?attr/selectableItemBackground"
+                    app:cardBackgroundColor="@color/white"
+                    app:cardCornerRadius="16dp"
+                    app:cardElevation="2dp"
+                    app:strokeColor="@color/card_stroke"
+                    app:strokeWidth="1dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:orientation="vertical"
+                        android:padding="18dp">
+
+                        <ImageView
+                            android:layout_width="42dp"
+                            android:layout_height="42dp"
+                            android:background="@drawable/bg_badge_info"
+                            android:contentDescription="Scan QR"
+                            android:padding="8dp"
+                            app:srcCompat="@android:drawable/ic_menu_camera"
+                            app:tint="@color/primary_blue" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
+                            android:gravity="center"
+                            android:text="Scan QR Antrean"
+                            android:textColor="@color/text_primary"
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:gravity="center"
+                            android:text="Kamera Scanner"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="11sp" />
+
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- 4. Card Catatan Operasional (CRUD 1 Note) -->
                 <com.google.android.material.card.MaterialCardView
                     android:id="@+id/cardNotes"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_columnWeight="1"
                     android:layout_rowWeight="1"
-                    android:layout_marginEnd="6dp"
+                    android:layout_marginStart="6dp"
                     android:layout_marginBottom="12dp"
                     android:clickable="true"
                     android:focusable="true"
@@ -401,14 +457,14 @@
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
-                <!-- 4. Card Tugas & Agenda (CRUD 2 Tasks) -->
+                <!-- 5. Card Tugas & Agenda (CRUD 2 Tasks) -->
                 <com.google.android.material.card.MaterialCardView
                     android:id="@+id/cardTasks"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_columnWeight="1"
                     android:layout_rowWeight="1"
-                    android:layout_marginStart="6dp"
+                    android:layout_marginEnd="6dp"
                     android:layout_marginBottom="12dp"
                     android:clickable="true"
                     android:focusable="true"
@@ -457,14 +513,14 @@
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
-                <!-- 5. Card Layanan & Tarif -->
+                <!-- 6. Card Layanan & Tarif -->
                 <com.google.android.material.card.MaterialCardView
                     android:id="@+id/cardLayananTarif"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_columnWeight="1"
                     android:layout_rowWeight="1"
-                    android:layout_marginEnd="6dp"
+                    android:layout_marginStart="6dp"
                     android:layout_marginBottom="12dp"
                     android:clickable="true"
                     android:focusable="true"
@@ -513,14 +569,14 @@
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
-                <!-- 6. Card Profil Developer -->
+                <!-- 7. Card Profil Developer -->
                 <com.google.android.material.card.MaterialCardView
                     android:id="@+id/cardProfilDeveloper"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_columnWeight="1"
                     android:layout_rowWeight="1"
-                    android:layout_marginStart="6dp"
+                    android:layout_marginEnd="6dp"
                     android:layout_marginBottom="12dp"
                     android:clickable="true"
                     android:focusable="true"

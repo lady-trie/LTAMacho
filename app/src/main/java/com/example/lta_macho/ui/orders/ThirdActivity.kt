@@ -1,9 +1,12 @@
 package com.example.lta_macho.ui.orders
 
 import android.content.Intent
+import android.graphics.Bitmap
 import android.os.Bundle
 import android.view.MenuItem
+import android.widget.ImageView
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import com.example.lta_macho.R
 import com.example.lta_macho.databinding.ActivityThirdBinding
@@ -12,6 +15,23 @@ class ThirdActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityThirdBinding
     private lateinit var orderRepository: OrderRepository
+    private var capturedPhotoBitmap: Bitmap? = null
+
+    private val takePictureLauncher = registerForActivityResult(
+        ActivityResultContracts.TakePicturePreview()
+    ) { bitmap: Bitmap? ->
+        if (bitmap != null) {
+            capturedPhotoBitmap = bitmap
+            binding.imgFotoKendaraan.apply {
+                setImageBitmap(bitmap)
+                scaleType = ImageView.ScaleType.CENTER_CROP
+                imageTintList = null
+            }
+            Toast.makeText(this, "Foto Kendaraan Berhasil Diambil!", Toast.LENGTH_SHORT).show()
+        } else {
+            Toast.makeText(this, "Batal mengambil foto", Toast.LENGTH_SHORT).show()
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -23,9 +43,13 @@ class ThirdActivity : AppCompatActivity() {
 
         setSupportActionBar(binding.toolbar)
         supportActionBar?.apply {
-            title = "Kelola Transaksi"
+            title = "Tambah Transaksi Cucian"
             setDisplayHomeAsUpEnabled(true)
             setDisplayShowHomeEnabled(true)
+        }
+
+        binding.btnAmbilFoto.setOnClickListener {
+            takePictureLauncher.launch(null)
         }
 
         binding.btnKirim.setOnClickListener {

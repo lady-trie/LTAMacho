@@ -46,6 +46,16 @@ class OrderRepository(context: Context) {
         saveOrders(currentOrders)
     }
 
+    fun updateOrderStatus(orderId: String, newStatusPengerjaan: String) {
+        val currentOrders = getOrders().toMutableList()
+        val index = currentOrders.indexOfFirst { it.id.equals(orderId, ignoreCase = true) }
+        if (index != -1) {
+            val oldOrder = currentOrders[index]
+            currentOrders[index] = oldOrder.copy(statusPengerjaan = newStatusPengerjaan)
+            saveOrders(currentOrders)
+        }
+    }
+
     fun saveOrders(orders: List<Order>) {
         val jsonArray = JSONArray()
         for (order in orders) {

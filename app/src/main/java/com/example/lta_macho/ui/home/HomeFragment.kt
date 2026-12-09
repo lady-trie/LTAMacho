@@ -6,6 +6,7 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -16,6 +17,7 @@ import com.example.lta_macho.auth.AuthActivity
 import com.example.lta_macho.databinding.FragmentHomeBinding
 import com.example.lta_macho.ui.help.WebViewActivity
 import com.example.lta_macho.ui.notes.NotesActivity
+import com.example.lta_macho.ui.orders.Order
 import com.example.lta_macho.ui.orders.OrderRepository
 import com.example.lta_macho.ui.orders.ThirdActivity
 import com.example.lta_macho.ui.profile.DeveloperProfileActivity
@@ -23,6 +25,8 @@ import com.example.lta_macho.ui.services.ServiceAdapter
 import com.example.lta_macho.ui.services.ServiceItem
 import com.example.lta_macho.ui.tasks.TasksActivity
 import com.google.android.material.button.MaterialButton
+import com.journeyapps.barcodescanner.ScanContract
+import com.journeyapps.barcodescanner.ScanOptions
 import java.text.NumberFormat
 import java.util.Locale
 
@@ -32,6 +36,15 @@ class HomeFragment : Fragment() {
     private val binding get() = _binding!!
 
     private lateinit var orderRepository: OrderRepository
+
+    private val qrScanLauncher = registerForActivityResult(ScanContract()) { result ->
+        if (result.contents != null) {
+            val scannedText = result.contents
+            handleScannedQrResult(scannedText)
+        } else {
+            Toast.makeText(requireContext(), "Batal memindai QR Code", Toast.LENGTH_SHORT).show()
+        }
+    }
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -112,6 +125,10 @@ class HomeFragment : Fragment() {
             (requireActivity() as? BaseActivity)?.selectOrdersTab()
         }
 
+        binding.cardScanQrHome.setOnClickListener {
+            startQrScanner()
+        }
+
         binding.cardNotes.setOnClickListener {
             val intent = Intent(requireContext(), NotesActivity::class.java)
             startActivity(intent)
@@ -143,6 +160,61 @@ class HomeFragment : Fragment() {
         binding.btnLogout.setOnClickListener {
             showLogoutDialog()
         }
+    }
+
+    private fun startQrScanner() {
+        val options = ScanOptions().apply {
+            setPrompt("Arahkan kamera ke QR Code Nota WashTrack")
+            setBeepEnabled(true)
+            setOrientationLocked(false)
+            setCaptureActivity(com.journeyapps.barcodescanner.CaptureActivity::class.java)
+        }
+        qrScanLauncher.launch(options)
+    }
+
+    private fun handleScannedQrResult(scannedText: String) {
+        val parts = scannedText.split("|")
+        val orderIdQuery = if (parts.size >= 2) parts[1] else scannedText
+        val platQuery = if (parts.size >= 3) parts[2] else ""
+
+        val orders = orderRepository.getOrders()
+        val matchedOrder = orders.find {
+            it.id.equals(orderIdQuery, ignoreCase = true) ||
+                    it.platNomor.equals(orderIdQuery, ignoreCase = true) ||
+                    (platQuery.isNotEmpty() && it.platNomor.contains(platQuery, ignoreCase = true))
+        }
+
+        if (matchedOrder != null) {
+            showUpdateStatusDialog(matchedOrder)
+        } else {
+            AlertDialog.Builder(requireContext())
+                .setTitle("Hasil Scan QR Code")
+                .setMessage("Teks QR: $scannedText\n\nData antrean tidak ditemukan di database lokal.")
+                .setPositiveButton("OK", null)
+                .show()
+        }
+    }
+
+    private fun showUpdateStatusDialog(order: Order) {
+        AlertDialog.Builder(requireContext())
+            .setTitle("Hasil Scan QR Antrean (${order.id})")
+            .setMessage("Pelanggan: ${order.namaPelanggan}\nPlat: ${order.platNomor}\nLayanan: ${order.jenisLayanan}\nStatus Saat Ini: ${order.statusPengerjaan}\n\nPilih aksi pembaruan status pengerjaan:")
+            .setPositiveButton("Tandai Selesai") { dialog, _ ->
+                orderRepository.updateOrderStatus(order.id, "Selesai")
+                Toast.makeText(requireContext(), "Status Antrean diperbarui menjadi Selesai!", Toast.LENGTH_SHORT).show()
+                loadDashboardStatistics()
+                dialog.dismiss()
+            }
+            .setNeutralButton("Tandai Dicuci") { dialog, _ ->
+                orderRepository.updateOrderStatus(order.id, "Dicuci")
+                Toast.makeText(requireContext(), "Status Antrean diperbarui menjadi Dicuci!", Toast.LENGTH_SHORT).show()
+                loadDashboardStatistics()
+                dialog.dismiss()
+            }
+            .setNegativeButton("Batal") { dialog, _ ->
+                dialog.dismiss()
+            }
+            .show()
     }
 
     private fun showServicesDialog() {

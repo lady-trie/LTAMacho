@@ -4,6 +4,8 @@ import android.os.Bundle
 import android.view.MenuItem
 import androidx.appcompat.app.AppCompatActivity
 import com.example.lta_macho.databinding.ActivityThirdResultBinding
+import com.google.zxing.BarcodeFormat
+import com.journeyapps.barcodescanner.BarcodeEncoder
 
 class ThirdResultActivity : AppCompatActivity() {
 
@@ -38,8 +40,9 @@ class ThirdResultActivity : AppCompatActivity() {
         binding.txtStatusPengerjaanResult.text = statusPengerjaan
         binding.txtStatusPembayaranResult.text = statusPembayaran
 
+        val orderId = "STRUK-${System.currentTimeMillis().toString().takeLast(4)}"
         val order = Order(
-            id = "STRUK-${System.currentTimeMillis().toString().takeLast(4)}",
+            id = orderId,
             namaPelanggan = nama,
             platNomor = plat,
             noWhatsapp = noHp,
@@ -48,6 +51,9 @@ class ThirdResultActivity : AppCompatActivity() {
             statusPengerjaan = statusPengerjaan,
             statusPembayaran = statusPembayaran
         )
+
+        // Generate QR Code Nota (Meeting 14)
+        generateQrCode("WASHTRACK|${order.id}|${order.platNomor}")
 
         binding.btnKirimWaResult.setOnClickListener {
             val message = WhatsAppHelper.buildReceiptMessage(order)
@@ -60,6 +66,16 @@ class ThirdResultActivity : AppCompatActivity() {
 
         binding.btnSelesai.setOnClickListener {
             finish()
+        }
+    }
+
+    private fun generateQrCode(content: String) {
+        try {
+            val barcodeEncoder = BarcodeEncoder()
+            val bitmap = barcodeEncoder.encodeBitmap(content, BarcodeFormat.QR_CODE, 400, 400)
+            binding.imgQrCodeResult.setImageBitmap(bitmap)
+        } catch (e: Exception) {
+            e.printStackTrace()
         }
     }
 
