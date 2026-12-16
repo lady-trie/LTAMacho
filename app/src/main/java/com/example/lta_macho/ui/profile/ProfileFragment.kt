@@ -12,6 +12,10 @@ import androidx.fragment.app.Fragment
 import com.example.lta_macho.BaseActivity
 import com.example.lta_macho.auth.AuthActivity
 import com.example.lta_macho.databinding.FragmentProfileBinding
+import com.example.lta_macho.ui.help.HelpAboutActivity
+import com.example.lta_macho.ui.orders.CustomerListActivity
+import com.example.lta_macho.ui.orders.HistoryActivity
+import com.example.lta_macho.ui.orders.ReportActivity
 
 class ProfileFragment : Fragment() {
 
@@ -30,7 +34,7 @@ class ProfileFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        (requireActivity() as? BaseActivity)?.setToolbarTitle("Profil Developer")
+        (requireActivity() as? BaseActivity)?.setToolbarTitle("Profil Kasir & Outlet")
 
         binding.btnInstagram.setOnClickListener {
             openUrl("https://instagram.com/ladytrie._")
@@ -45,26 +49,30 @@ class ProfileFragment : Fragment() {
         }
 
         binding.btnLogoutProfile.setOnClickListener {
-            AlertDialog.Builder(requireContext())
-                .setTitle("Konfirmasi Logout")
-                .setMessage("Apakah Anda yakin ingin keluar?")
-                .setPositiveButton("Ya") { dialog, _ ->
-                    val sharedPref = requireActivity().getSharedPreferences("user_pref", Context.MODE_PRIVATE)
-                    val editor = sharedPref.edit()
-                    editor.clear()
-                    editor.apply()
-
-                    dialog.dismiss()
-
-                    val intent = Intent(requireContext(), AuthActivity::class.java)
-                    startActivity(intent)
-                    requireActivity().finish()
-                }
-                .setNegativeButton("Tidak") { dialog, _ ->
-                    dialog.dismiss()
-                }
-                .show()
+            showLogoutDialog()
         }
+    }
+
+    private fun showLogoutDialog() {
+        AlertDialog.Builder(requireContext())
+            .setTitle("Konfirmasi Logout")
+            .setMessage("Apakah Anda yakin ingin keluar dari akun Kasir?")
+            .setPositiveButton("Ya") { dialog, _ ->
+                val sharedPref = requireActivity().getSharedPreferences("user_pref", Context.MODE_PRIVATE)
+                val editor = sharedPref.edit()
+                editor.clear()
+                editor.apply()
+
+                dialog.dismiss()
+
+                val intent = Intent(requireContext(), AuthActivity::class.java)
+                startActivity(intent)
+                requireActivity().finish()
+            }
+            .setNegativeButton("Tidak") { dialog, _ ->
+                dialog.dismiss()
+            }
+            .show()
     }
 
     private fun openUrl(url: String) {

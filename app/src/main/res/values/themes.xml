@@ -4,17 +4,28 @@
         <!-- Brand Colors -->
         <item name="colorPrimary">@color/primary_blue</item>
         <item name="colorOnPrimary">@color/white</item>
-        <item name="colorSecondary">@color/aqua</item>
+        <item name="colorSecondary">@color/secondary_aqua</item>
         <item name="colorOnSecondary">@color/white</item>
+        <item name="colorTertiary">@color/secondary_aqua</item>
 
         <!-- Status bar & Navigation bar -->
         <item name="android:statusBarColor">@color/primary_blue</item>
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:navigationBarColor">@color/white</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="o_mr1">true</item>
 
         <!-- Background -->
         <item name="android:windowBackground">@color/app_bg</item>
     </style>
 
     <style name="Theme.LTAMacho" parent="Base.Theme.LTAMacho" />
+
+    <!-- Style BottomSheetDialog rounded corners -->
+    <style name="BottomSheetDialogTheme" parent="Theme.Design.Light.BottomSheetDialog">
+        <item name="bottomSheetStyle">@style/BottomSheetStyle</item>
+    </style>
+
+    <style name="BottomSheetStyle" parent="Widget.Design.BottomSheet.Modal">
+        <item name="android:background">@android:color/transparent</item>
+    </style>
 </resources>

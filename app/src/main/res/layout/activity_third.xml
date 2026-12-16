@@ -175,12 +175,28 @@
             </com.google.android.material.card.MaterialCardView>
 
             <!-- JENIS LAYANAN -->
-            <TextView
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Jenis Layanan"
-                android:textColor="@color/text_primary"
-                android:textStyle="bold" />
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Jenis Layanan"
+                    android:textColor="@color/text_primary"
+                    android:textStyle="bold" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnSelectServiceCatalog"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Pilih dari Katalog"
+                    android:textColor="@color/primary_blue" />
+            </LinearLayout>
 
             <RadioGroup
                 android:id="@+id/rgJenisLayanan"

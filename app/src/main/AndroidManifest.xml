@@ -44,6 +44,10 @@
             android:exported="false" />
 
         <activity
+            android:name=".auth.ForgotPasswordActivity"
+            android:exported="false" />
+
+        <activity
             android:name=".auth.VerificationActivity"
             android:exported="false" />
 
@@ -56,19 +60,7 @@
             android:exported="false" />
 
         <activity
-            android:name=".ui.notes.NotesActivity"
-            android:exported="false" />
-
-        <activity
-            android:name=".ui.tasks.TasksActivity"
-            android:exported="false" />
-
-        <activity
-            android:name=".ui.profile.DeveloperProfileActivity"
-            android:exported="false" />
-
-        <activity
-            android:name=".ui.help.WebViewActivity"
+            android:name=".ui.orders.ThirdActivity"
             android:exported="false" />
 
         <activity
@@ -76,7 +68,51 @@
             android:exported="false" />
 
         <activity
-            android:name=".ui.orders.ThirdActivity"
+            android:name=".ui.orders.OrderDetailActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".ui.orders.HistoryActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".ui.orders.ReportActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".ui.orders.CustomerListActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".ui.services.ManageServicesActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".ui.services.SelectServiceActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".ui.profile.StoreSettingsActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".ui.profile.DeveloperProfileActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".ui.help.HelpAboutActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".ui.help.WebViewActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".ui.notes.NotesActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".ui.tasks.TasksActivity"
             android:exported="false" />
 
         <!-- ZXing CaptureActivity Portrait Mode -->

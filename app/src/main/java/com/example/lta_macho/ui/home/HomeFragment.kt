@@ -9,22 +9,23 @@ import android.view.ViewGroup
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.Fragment
-import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.recyclerview.widget.RecyclerView
 import com.example.lta_macho.BaseActivity
-import com.example.lta_macho.R
 import com.example.lta_macho.auth.AuthActivity
 import com.example.lta_macho.databinding.FragmentHomeBinding
+import com.example.lta_macho.ui.help.HelpAboutActivity
 import com.example.lta_macho.ui.help.WebViewActivity
 import com.example.lta_macho.ui.notes.NotesActivity
+import com.example.lta_macho.ui.orders.CustomerListActivity
+import com.example.lta_macho.ui.orders.HistoryActivity
 import com.example.lta_macho.ui.orders.Order
+import com.example.lta_macho.ui.orders.OrderActionBottomSheet
 import com.example.lta_macho.ui.orders.OrderRepository
+import com.example.lta_macho.ui.orders.ReportActivity
 import com.example.lta_macho.ui.orders.ThirdActivity
 import com.example.lta_macho.ui.profile.DeveloperProfileActivity
-import com.example.lta_macho.ui.services.ServiceAdapter
-import com.example.lta_macho.ui.services.ServiceItem
+import com.example.lta_macho.ui.profile.StoreSettingsActivity
+import com.example.lta_macho.ui.services.ManageServicesActivity
 import com.example.lta_macho.ui.tasks.TasksActivity
-import com.google.android.material.button.MaterialButton
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
 import java.text.NumberFormat
@@ -140,7 +141,8 @@ class HomeFragment : Fragment() {
         }
 
         binding.cardLayananTarif.setOnClickListener {
-            showServicesDialog()
+            val intent = Intent(requireContext(), ManageServicesActivity::class.java)
+            startActivity(intent)
         }
 
         binding.cardProfilDeveloper.setOnClickListener {
@@ -185,7 +187,11 @@ class HomeFragment : Fragment() {
         }
 
         if (matchedOrder != null) {
-            showUpdateStatusDialog(matchedOrder)
+            val bottomSheet = OrderActionBottomSheet.newInstance(matchedOrder)
+            bottomSheet.onOrderChangedListener = {
+                loadDashboardStatistics()
+            }
+            bottomSheet.show(childFragmentManager, "OrderActionBottomSheet")
         } else {
             AlertDialog.Builder(requireContext())
                 .setTitle("Hasil Scan QR Code")
@@ -193,97 +199,6 @@ class HomeFragment : Fragment() {
                 .setPositiveButton("OK", null)
                 .show()
         }
-    }
-
-    private fun showUpdateStatusDialog(order: Order) {
-        AlertDialog.Builder(requireContext())
-            .setTitle("Hasil Scan QR Antrean (${order.id})")
-            .setMessage("Pelanggan: ${order.namaPelanggan}\nPlat: ${order.platNomor}\nLayanan: ${order.jenisLayanan}\nStatus Saat Ini: ${order.statusPengerjaan}\n\nPilih aksi pembaruan status pengerjaan:")
-            .setPositiveButton("Tandai Selesai") { dialog, _ ->
-                orderRepository.updateOrderStatus(order.id, "Selesai")
-                Toast.makeText(requireContext(), "Status Antrean diperbarui menjadi Selesai!", Toast.LENGTH_SHORT).show()
-                loadDashboardStatistics()
-                dialog.dismiss()
-            }
-            .setNeutralButton("Tandai Dicuci") { dialog, _ ->
-                orderRepository.updateOrderStatus(order.id, "Dicuci")
-                Toast.makeText(requireContext(), "Status Antrean diperbarui menjadi Dicuci!", Toast.LENGTH_SHORT).show()
-                loadDashboardStatistics()
-                dialog.dismiss()
-            }
-            .setNegativeButton("Batal") { dialog, _ ->
-                dialog.dismiss()
-            }
-            .show()
-    }
-
-    private fun showServicesDialog() {
-        val dialogView = LayoutInflater.from(requireContext()).inflate(R.layout.dialog_services, null)
-        val dialog = AlertDialog.Builder(requireContext())
-            .setView(dialogView)
-            .create()
-
-        val rvServices = dialogView.findViewById<RecyclerView>(R.id.rvServices)
-        val btnClose = dialogView.findViewById<MaterialButton>(R.id.btnCloseDialog)
-
-        val sampleServices = listOf(
-            ServiceItem(
-                id = "SRV-01",
-                name = "Cuci Mobil Salju + Vacuum",
-                vehicleType = "MOBIL",
-                price = "Rp 50.000",
-                description = "Pembersihan bodi luar dengan busa salju premium, kompresor angin & vacuum interior.",
-                estimatedTime = "45 Menit"
-            ),
-            ServiceItem(
-                id = "SRV-02",
-                name = "Cuci Mobil Hidrolik Detailing",
-                vehicleType = "MOBIL",
-                price = "Rp 85.000",
-                description = "Cuci kolong hidrolik, mesin, bodi luar salju & poles kilap permukaan.",
-                estimatedTime = "60 Menit"
-            ),
-            ServiceItem(
-                id = "SRV-03",
-                name = "Cuci Motor Reguler",
-                vehicleType = "MOTOR",
-                price = "Rp 20.000",
-                description = "Pembersihan bodi motor salju, pengeringan lap microfiber & semir ban.",
-                estimatedTime = "25 Menit"
-            ),
-            ServiceItem(
-                id = "SRV-04",
-                name = "Cuci Motor Besar / Moge",
-                vehicleType = "MOTOR",
-                price = "Rp 35.000",
-                description = "Cuci salju bodi & rantai, pengeringan kompresor angin & pelumas rantai.",
-                estimatedTime = "35 Menit"
-            ),
-            ServiceItem(
-                id = "SRV-05",
-                name = "Cuci Karpet Tebal (per Pcs)",
-                vehicleType = "KARPET",
-                price = "Rp 35.000",
-                description = "Pencucian sikat halus, pembilasan tekanan tinggi & treatment anti-bakteri.",
-                estimatedTime = "24 Jam"
-            )
-        )
-
-        val serviceAdapter = ServiceAdapter { _ ->
-            val intent = Intent(requireContext(), ThirdActivity::class.java)
-            startActivity(intent)
-            dialog.dismiss()
-        }
-
-        rvServices.layoutManager = LinearLayoutManager(requireContext())
-        rvServices.adapter = serviceAdapter
-        serviceAdapter.submitList(sampleServices)
-
-        btnClose.setOnClickListener {
-            dialog.dismiss()
-        }
-
-        dialog.show()
     }
 
     private fun showLogoutDialog() {

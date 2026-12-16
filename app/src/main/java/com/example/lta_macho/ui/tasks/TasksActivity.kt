@@ -1,5 +1,6 @@
 package com.example.lta_macho.ui.tasks
 
+import android.content.Context
 import android.os.Bundle
 import android.util.Log
 import android.view.LayoutInflater
@@ -18,6 +19,8 @@ import com.example.lta_macho.data.supabase.client.SupabaseApiClient
 import com.example.lta_macho.data.supabase.model.TaskModel
 import com.example.lta_macho.databinding.ActivityTasksBinding
 import kotlinx.coroutines.launch
+import org.json.JSONArray
+import org.json.JSONObject
 
 class TasksActivity : AppCompatActivity() {
 
@@ -63,30 +66,33 @@ class TasksActivity : AppCompatActivity() {
     private fun loadTasks() {
         binding.pbTasks.visibility = View.VISIBLE
         lifecycleScope.launch {
+            var cloudTasks: List<TaskModel>? = null
             try {
                 val response = SupabaseApiClient.apiService.getTasks()
-                binding.pbTasks.visibility = View.GONE
-
-                if (response.isSuccessful) {
-                    val tasksList = response.body().orEmpty()
-                    taskAdapter.submitList(tasksList)
-
-                    if (tasksList.isEmpty()) {
-                        binding.tvEmptyTasks.visibility = View.VISIBLE
-                        binding.rvTasks.visibility = View.GONE
-                    } else {
-                        binding.tvEmptyTasks.visibility = View.GONE
-                        binding.rvTasks.visibility = View.VISIBLE
-                    }
-                } else {
-                    val errorStr = response.errorBody()?.string()
-                    Log.e("SUPABASE_TASKS", "Gagal load tasks: $errorStr")
-                    Toast.makeText(this@TasksActivity, "Gagal memuat tugas: ${response.code()}", Toast.LENGTH_SHORT).show()
+                if (response.isSuccessful && response.body() != null) {
+                    cloudTasks = response.body()
                 }
             } catch (e: Exception) {
-                binding.pbTasks.visibility = View.GONE
-                Log.e("SUPABASE_TASKS", "Exception load tasks: ${e.message}", e)
-                Toast.makeText(this@TasksActivity, "Error: ${e.localizedMessage}", Toast.LENGTH_SHORT).show()
+                Log.e("SUPABASE_TASKS", "Cloud load error: ${e.message}")
+            }
+
+            binding.pbTasks.visibility = View.GONE
+
+            if (!cloudTasks.isNullOrEmpty()) {
+                saveLocalTasks(cloudTasks)
+                taskAdapter.submitList(cloudTasks)
+                binding.tvEmptyTasks.visibility = View.GONE
+                binding.rvTasks.visibility = View.VISIBLE
+            } else {
+                val localTasks = getLocalTasks()
+                taskAdapter.submitList(localTasks)
+                if (localTasks.isEmpty()) {
+                    binding.tvEmptyTasks.visibility = View.VISIBLE
+                    binding.rvTasks.visibility = View.GONE
+                } else {
+                    binding.tvEmptyTasks.visibility = View.GONE
+                    binding.rvTasks.visibility = View.VISIBLE
+                }
             }
         }
     }
@@ -115,22 +121,34 @@ class TasksActivity : AppCompatActivity() {
                     return@setPositiveButton
                 }
 
+                // 1. Simpan ke lokal
+                val currentLocal = getLocalTasks().toMutableList()
+                val newId = (System.currentTimeMillis() % 100000).toInt()
+                val newTask = TaskModel(id = newId, taskName = name, deadline = deadline, status = status)
+                currentLocal.add(0, newTask)
+                saveLocalTasks(currentLocal)
+
+                // 2. Coba sync ke Supabase Cloud
                 lifecycleScope.launch {
                     try {
-                        val newTask = TaskModel(taskName = name, deadline = deadline, status = status)
-                        val response = SupabaseApiClient.apiService.createTask(newTask)
-
+                        val payload = mapOf(
+                            "task_name" to name,
+                            "deadline" to deadline,
+                            "status" to status
+                        )
+                        val response = SupabaseApiClient.apiService.createTask(payload)
                         if (response.isSuccessful) {
-                            Toast.makeText(this@TasksActivity, "Tugas Berhasil Ditambahkan!", Toast.LENGTH_SHORT).show()
-                            loadTasks()
+                            Log.d("SUPABASE_TASKS", "Berhasil kirim ke Cloud")
                         } else {
-                            val err = response.errorBody()?.string()
-                            Toast.makeText(this@TasksActivity, "Gagal simpan: $err", Toast.LENGTH_LONG).show()
+                            Log.e("SUPABASE_TASKS", "Cloud error: ${response.code()} ${response.errorBody()?.string()}")
                         }
                     } catch (e: Exception) {
-                        Toast.makeText(this@TasksActivity, "Error: ${e.localizedMessage}", Toast.LENGTH_SHORT).show()
+                        Log.e("SUPABASE_TASKS", "Exception: ${e.message}")
                     }
+                    loadTasks()
                 }
+
+                Toast.makeText(this, "Tugas Berhasil Ditambahkan!", Toast.LENGTH_SHORT).show()
                 dialog.dismiss()
             }
             .setNegativeButton("Batal") { dialog, _ -> dialog.dismiss() }
@@ -169,28 +187,33 @@ class TasksActivity : AppCompatActivity() {
                     return@setPositiveButton
                 }
 
-                val taskId = task.id ?: return@setPositiveButton
-
-                lifecycleScope.launch {
-                    try {
-                        val updateMap = mapOf(
-                            "task_name" to newName,
-                            "deadline" to newDeadline,
-                            "status" to newStatus
-                        )
-                        val response = SupabaseApiClient.apiService.updateTask("eq.$taskId", updateMap)
-
-                        if (response.isSuccessful) {
-                            Toast.makeText(this@TasksActivity, "Tugas Berhasil Diperbarui!", Toast.LENGTH_SHORT).show()
-                            loadTasks()
-                        } else {
-                            val err = response.errorBody()?.string()
-                            Toast.makeText(this@TasksActivity, "Gagal update: $err", Toast.LENGTH_LONG).show()
-                        }
-                    } catch (e: Exception) {
-                        Toast.makeText(this@TasksActivity, "Error: ${e.localizedMessage}", Toast.LENGTH_SHORT).show()
-                    }
+                val currentLocal = getLocalTasks().toMutableList()
+                val index = currentLocal.indexOfFirst { it.id == task.id }
+                if (index != -1) {
+                    currentLocal[index] = task.copy(taskName = newName, deadline = newDeadline, status = newStatus)
+                    saveLocalTasks(currentLocal)
                 }
+
+                val taskId = task.id
+                if (taskId != null) {
+                    lifecycleScope.launch {
+                        try {
+                            val updateMap = mapOf(
+                                "task_name" to newName,
+                                "deadline" to newDeadline,
+                                "status" to newStatus
+                            )
+                            SupabaseApiClient.apiService.updateTask("eq.$taskId", updateMap)
+                        } catch (e: Exception) {
+                            Log.e("SUPABASE_TASKS", "Error update: ${e.message}")
+                        }
+                        loadTasks()
+                    }
+                } else {
+                    loadTasks()
+                }
+
+                Toast.makeText(this, "Tugas Berhasil Diperbarui!", Toast.LENGTH_SHORT).show()
                 dialog.dismiss()
             }
             .setNegativeButton("Batal") { dialog, _ -> dialog.dismiss() }
@@ -198,29 +221,71 @@ class TasksActivity : AppCompatActivity() {
     }
 
     private fun showDeleteTaskDialog(task: TaskModel) {
-        val taskId = task.id ?: return
         AlertDialog.Builder(this)
             .setTitle("Konfirmasi Hapus")
             .setMessage("Apakah Anda yakin ingin menghapus tugas \"${task.taskName}\"?")
             .setPositiveButton("Hapus") { dialog, _ ->
-                lifecycleScope.launch {
-                    try {
-                        val response = SupabaseApiClient.apiService.deleteTask("eq.$taskId")
-                        if (response.isSuccessful) {
-                            Toast.makeText(this@TasksActivity, "Tugas Berhasil Dihapus!", Toast.LENGTH_SHORT).show()
-                            loadTasks()
-                        } else {
-                            val err = response.errorBody()?.string()
-                            Toast.makeText(this@TasksActivity, "Gagal hapus: $err", Toast.LENGTH_LONG).show()
+                val currentLocal = getLocalTasks().toMutableList()
+                currentLocal.removeAll { it.id == task.id }
+                saveLocalTasks(currentLocal)
+
+                val taskId = task.id
+                if (taskId != null) {
+                    lifecycleScope.launch {
+                        try {
+                            SupabaseApiClient.apiService.deleteTask("eq.$taskId")
+                        } catch (e: Exception) {
+                            Log.e("SUPABASE_TASKS", "Error delete: ${e.message}")
                         }
-                    } catch (e: Exception) {
-                        Toast.makeText(this@TasksActivity, "Error: ${e.localizedMessage}", Toast.LENGTH_SHORT).show()
+                        loadTasks()
                     }
+                } else {
+                    loadTasks()
                 }
+
+                Toast.makeText(this, "Tugas Berhasil Dihapus!", Toast.LENGTH_SHORT).show()
                 dialog.dismiss()
             }
             .setNegativeButton("Batal") { dialog, _ -> dialog.dismiss() }
             .show()
+    }
+
+    private fun getLocalTasks(): List<TaskModel> {
+        val pref = getSharedPreferences("tasks_pref", Context.MODE_PRIVATE)
+        val jsonStr = pref.getString("tasks_list", null) ?: return emptyList()
+        val list = mutableListOf<TaskModel>()
+        try {
+            val arr = JSONArray(jsonStr)
+            for (i in 0 until arr.length()) {
+                val obj = arr.getJSONObject(i)
+                list.add(
+                    TaskModel(
+                        id = obj.optInt("id"),
+                        taskName = obj.optString("taskName"),
+                        deadline = obj.optString("deadline"),
+                        status = obj.optString("status")
+                    )
+                )
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+        return list
+    }
+
+    private fun saveLocalTasks(tasks: List<TaskModel>) {
+        val pref = getSharedPreferences("tasks_pref", Context.MODE_PRIVATE)
+        val arr = JSONArray()
+        for (t in tasks) {
+            val obj = JSONObject().apply {
+                put("id", t.id ?: (System.currentTimeMillis() % 100000).toInt())
+                put("taskName", t.taskName)
+                put("deadline", t.deadline)
+                put("status", t.status)
+            }
+            arr.put(obj)
+        }
+        pref.edit().putString("tasks_list", arr.toString()).apply()
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {

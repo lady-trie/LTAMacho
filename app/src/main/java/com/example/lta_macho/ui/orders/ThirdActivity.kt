@@ -10,26 +10,43 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import com.example.lta_macho.R
 import com.example.lta_macho.databinding.ActivityThirdBinding
+import com.example.lta_macho.ui.services.SelectServiceActivity
+import java.io.File
+import java.io.FileOutputStream
 
 class ThirdActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityThirdBinding
     private lateinit var orderRepository: OrderRepository
-    private var capturedPhotoBitmap: Bitmap? = null
+    private var capturedPhotoPath: String? = null
+    private var selectedCatalogServiceName: String? = null
+    private var selectedCatalogServicePrice: String? = null
 
     private val takePictureLauncher = registerForActivityResult(
         ActivityResultContracts.TakePicturePreview()
     ) { bitmap: Bitmap? ->
         if (bitmap != null) {
-            capturedPhotoBitmap = bitmap
             binding.imgFotoKendaraan.apply {
                 setImageBitmap(bitmap)
                 scaleType = ImageView.ScaleType.CENTER_CROP
                 imageTintList = null
             }
+            capturedPhotoPath = saveBitmapToFile(bitmap)
             Toast.makeText(this, "Foto Kendaraan Berhasil Diambil!", Toast.LENGTH_SHORT).show()
         } else {
             Toast.makeText(this, "Batal mengambil foto", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private val selectServiceLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == RESULT_OK && result.data != null) {
+            selectedCatalogServiceName = result.data?.getStringExtra("EXTRA_SERVICE_NAME")
+            selectedCatalogServicePrice = result.data?.getStringExtra("EXTRA_SERVICE_PRICE")
+            if (selectedCatalogServiceName != null && selectedCatalogServicePrice != null) {
+                Toast.makeText(this, "Dipilih: $selectedCatalogServiceName ($selectedCatalogServicePrice)", Toast.LENGTH_SHORT).show()
+            }
         }
     }
 
@@ -52,6 +69,11 @@ class ThirdActivity : AppCompatActivity() {
             takePictureLauncher.launch(null)
         }
 
+        binding.btnSelectServiceCatalog.setOnClickListener {
+            val intent = Intent(this, SelectServiceActivity::class.java)
+            selectServiceLauncher.launch(intent)
+        }
+
         binding.btnKirim.setOnClickListener {
             val order = createOrderFromInput() ?: return@setOnClickListener
 
@@ -66,6 +88,7 @@ class ThirdActivity : AppCompatActivity() {
                 putExtra("EXTRA_TOTAL", order.totalBiaya)
                 putExtra("EXTRA_STATUS_PENGERJAAN", order.statusPengerjaan)
                 putExtra("EXTRA_STATUS_PEMBAYARAN", order.statusPembayaran)
+                putExtra("EXTRA_ORDER", order)
             }
             startActivity(intent)
             finish()
@@ -87,11 +110,15 @@ class ThirdActivity : AppCompatActivity() {
         val plat = binding.inputPlat.text.toString().trim()
         val noHp = binding.inputNoHp.text.toString().trim()
 
-        val (jenisLayanan, totalBiaya) = when (binding.rgJenisLayanan.checkedRadioButtonId) {
-            R.id.rbCuciMobil -> "Cuci Mobil (Cuci Salju + Vacuum)" to "Rp 50.000"
-            R.id.rbCuciMotor -> "Cuci Motor" to "Rp 20.000"
-            R.id.rbCuciKarpet -> "Cuci Karpet / Laundry" to "Rp 35.000"
-            else -> "Cuci Mobil (Cuci Salju + Vacuum)" to "Rp 50.000"
+        val (jenisLayanan, totalBiaya) = if (selectedCatalogServiceName != null && selectedCatalogServicePrice != null) {
+            selectedCatalogServiceName!! to selectedCatalogServicePrice!!
+        } else {
+            when (binding.rgJenisLayanan.checkedRadioButtonId) {
+                R.id.rbCuciMobil -> "Cuci Mobil (Cuci Salju + Vacuum)" to "Rp 50.000"
+                R.id.rbCuciMotor -> "Cuci Motor Reguler" to "Rp 20.000"
+                R.id.rbCuciKarpet -> "Cuci Karpet / Laundry" to "Rp 35.000"
+                else -> "Cuci Mobil (Cuci Salju + Vacuum)" to "Rp 50.000"
+            }
         }
 
         val statusPembayaran = when (binding.rgStatusBayar.checkedRadioButtonId) {
@@ -114,8 +141,23 @@ class ThirdActivity : AppCompatActivity() {
             jenisLayanan = jenisLayanan,
             totalBiaya = totalBiaya,
             statusPengerjaan = "Proses",
-            statusPembayaran = statusPembayaran
+            statusPembayaran = statusPembayaran,
+            fotoPath = capturedPhotoPath
         )
+    }
+
+    private fun saveBitmapToFile(bitmap: Bitmap): String? {
+        return try {
+            val file = File(cacheDir, "vehicle_${System.currentTimeMillis()}.jpg")
+            val fos = FileOutputStream(file)
+            bitmap.compress(Bitmap.CompressFormat.JPEG, 90, fos)
+            fos.flush()
+            fos.close()
+            file.absolutePath
+        } catch (e: Exception) {
+            e.printStackTrace()
+            null
+        }
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {

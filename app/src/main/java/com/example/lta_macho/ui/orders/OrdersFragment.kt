@@ -97,7 +97,7 @@ class OrdersFragment : Fragment() {
         }
 
         if (matchedOrder != null) {
-            showUpdateStatusDialog(matchedOrder)
+            showUpdateStatusBottomSheet(matchedOrder)
         } else {
             AlertDialog.Builder(requireContext())
                 .setTitle("Hasil Scan QR Code")
@@ -107,26 +107,12 @@ class OrdersFragment : Fragment() {
         }
     }
 
-    private fun showUpdateStatusDialog(order: Order) {
-        AlertDialog.Builder(requireContext())
-            .setTitle("Hasil Scan QR Antrean (${order.id})")
-            .setMessage("Pelanggan: ${order.namaPelanggan}\nPlat: ${order.platNomor}\nLayanan: ${order.jenisLayanan}\nStatus Saat Ini: ${order.statusPengerjaan}\n\nPilih aksi pembaruan status pengerjaan:")
-            .setPositiveButton("Tandai Selesai") { dialog, _ ->
-                orderRepository.updateOrderStatus(order.id, "Selesai")
-                Toast.makeText(requireContext(), "Status Antrean diperbarui menjadi Selesai!", Toast.LENGTH_SHORT).show()
-                loadData()
-                dialog.dismiss()
-            }
-            .setNeutralButton("Tandai Dicuci") { dialog, _ ->
-                orderRepository.updateOrderStatus(order.id, "Dicuci")
-                Toast.makeText(requireContext(), "Status Antrean diperbarui menjadi Dicuci!", Toast.LENGTH_SHORT).show()
-                loadData()
-                dialog.dismiss()
-            }
-            .setNegativeButton("Batal") { dialog, _ ->
-                dialog.dismiss()
-            }
-            .show()
+    private fun showUpdateStatusBottomSheet(order: Order) {
+        val bottomSheet = OrderActionBottomSheet.newInstance(order)
+        bottomSheet.onOrderChangedListener = {
+            loadData()
+        }
+        bottomSheet.show(childFragmentManager, "OrderActionBottomSheet")
     }
 
     private fun loadData() {
@@ -141,16 +127,7 @@ class OrdersFragment : Fragment() {
                 WhatsAppHelper.sendWhatsAppMessage(requireContext(), order.noWhatsapp, message)
             },
             onItemClick = { order ->
-                val intent = Intent(requireContext(), ThirdResultActivity::class.java).apply {
-                    putExtra("EXTRA_NAMA", order.namaPelanggan)
-                    putExtra("EXTRA_PLAT", order.platNomor)
-                    putExtra("EXTRA_NO_HP", order.noWhatsapp)
-                    putExtra("EXTRA_LAYANAN", order.jenisLayanan)
-                    putExtra("EXTRA_TOTAL", order.totalBiaya)
-                    putExtra("EXTRA_STATUS_PENGERJAAN", order.statusPengerjaan)
-                    putExtra("EXTRA_STATUS_PEMBAYARAN", order.statusPembayaran)
-                }
-                startActivity(intent)
+                showUpdateStatusBottomSheet(order)
             }
         )
 

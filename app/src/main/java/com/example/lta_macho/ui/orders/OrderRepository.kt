@@ -3,6 +3,9 @@ package com.example.lta_macho.ui.orders
 import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 class OrderRepository(context: Context) {
 
@@ -21,6 +24,9 @@ class OrderRepository(context: Context) {
             val jsonArray = JSONArray(jsonString)
             for (i in 0 until jsonArray.length()) {
                 val obj = jsonArray.getJSONObject(i)
+                val rawFoto = obj.optString("fotoPath", "")
+                val rawTanggal = obj.optString("tanggal", "")
+
                 list.add(
                     Order(
                         id = obj.optString("id", ""),
@@ -30,7 +36,9 @@ class OrderRepository(context: Context) {
                         jenisLayanan = obj.optString("jenisLayanan", ""),
                         totalBiaya = obj.optString("totalBiaya", ""),
                         statusPengerjaan = obj.optString("statusPengerjaan", "Proses"),
-                        statusPembayaran = obj.optString("statusPembayaran", "Lunas")
+                        statusPembayaran = obj.optString("statusPembayaran", "Lunas"),
+                        fotoPath = if (rawFoto.isNotEmpty()) rawFoto else null,
+                        tanggal = if (rawTanggal.isNotEmpty()) rawTanggal else getCurrentDateStr()
                     )
                 )
             }
@@ -56,6 +64,15 @@ class OrderRepository(context: Context) {
         }
     }
 
+    fun deleteOrder(orderId: String) {
+        val currentOrders = getOrders().toMutableList()
+        val index = currentOrders.indexOfFirst { it.id.equals(orderId, ignoreCase = true) }
+        if (index != -1) {
+            currentOrders.removeAt(index)
+            saveOrders(currentOrders)
+        }
+    }
+
     fun saveOrders(orders: List<Order>) {
         val jsonArray = JSONArray()
         for (order in orders) {
@@ -68,10 +85,17 @@ class OrderRepository(context: Context) {
                 put("totalBiaya", order.totalBiaya)
                 put("statusPengerjaan", order.statusPengerjaan)
                 put("statusPembayaran", order.statusPembayaran)
+                put("fotoPath", order.fotoPath ?: "")
+                put("tanggal", order.tanggal ?: getCurrentDateStr())
             }
             jsonArray.put(obj)
         }
         sharedPref.edit().putString("orders_list", jsonArray.toString()).apply()
+    }
+
+    private fun getCurrentDateStr(): String {
+        val sdf = SimpleDateFormat("dd MMM yyyy", Locale.Builder().setLanguage("id").setRegion("ID").build())
+        return sdf.format(Date())
     }
 
     private fun createInitialDummyData(): List<Order> {
@@ -83,8 +107,9 @@ class OrderRepository(context: Context) {
                 noWhatsapp = "081234567890",
                 jenisLayanan = "Cuci Mobil (Cuci Salju + Vacuum)",
                 totalBiaya = "Rp 50.000",
-                statusPengerjaan = "Dicuci",
-                statusPembayaran = "Lunas"
+                statusPengerjaan = "Proses",
+                statusPembayaran = "Lunas",
+                tanggal = getCurrentDateStr()
             ),
             Order(
                 id = "ORD-002",
@@ -94,17 +119,19 @@ class OrderRepository(context: Context) {
                 jenisLayanan = "Cuci Karpet Tebal + Odor Treatment",
                 totalBiaya = "Rp 105.000",
                 statusPengerjaan = "Menunggu",
-                statusPembayaran = "Belum Bayar"
+                statusPembayaran = "Belum Bayar",
+                tanggal = getCurrentDateStr()
             ),
             Order(
                 id = "ORD-003",
                 namaPelanggan = "Siti Aminah",
                 platNomor = "BM 5678 XYZ",
                 noWhatsapp = "081311223344",
-                jenisLayanan = "Cuci Motor",
+                jenisLayanan = "Cuci Motor Reguler",
                 totalBiaya = "Rp 20.000",
-                statusPengerjaan = "Siap Diambil",
-                statusPembayaran = "Lunas"
+                statusPengerjaan = "Selesai",
+                statusPembayaran = "Lunas",
+                tanggal = getCurrentDateStr()
             ),
             Order(
                 id = "ORD-004",
@@ -113,8 +140,9 @@ class OrderRepository(context: Context) {
                 noWhatsapp = "082199887766",
                 jenisLayanan = "Cuci Mobil Hidrolik Detailing",
                 totalBiaya = "Rp 85.000",
-                statusPengerjaan = "Proses",
-                statusPembayaran = "Lunas"
+                statusPengerjaan = "Selesai",
+                statusPembayaran = "Lunas",
+                tanggal = getCurrentDateStr()
             )
         )
     }

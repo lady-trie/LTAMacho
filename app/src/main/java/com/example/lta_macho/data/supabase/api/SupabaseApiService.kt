@@ -31,7 +31,7 @@ interface SupabaseApiService {
     suspend fun getNotes(): Response<List<NoteModel>>
 
     @POST("note")
-    suspend fun createNote(@Body note: NoteModel): Response<Unit>
+    suspend fun createNote(@Body note: Map<String, String>): Response<Unit>
 
     @PATCH("note")
     suspend fun updateNote(
@@ -47,7 +47,7 @@ interface SupabaseApiService {
     suspend fun getTasks(): Response<List<TaskModel>>
 
     @POST("tasks")
-    suspend fun createTask(@Body task: TaskModel): Response<Unit>
+    suspend fun createTask(@Body task: Map<String, String>): Response<Unit>
 
     @PATCH("tasks")
     suspend fun updateTask(

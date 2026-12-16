@@ -37,30 +37,30 @@ class OrderAdapter(
             binding.txtStatusPengerjaan.text = order.statusPengerjaan
             when (order.statusPengerjaan.lowercase()) {
                 "selesai", "siap diambil" -> {
-                    binding.txtStatusPengerjaan.setTextColor(ContextCompat.getColor(context, R.color.status_success))
-                    binding.txtStatusPengerjaan.setBackgroundResource(R.drawable.bg_badge_success)
+                    binding.txtStatusPengerjaan.setTextColor(ContextCompat.getColor(context, R.color.status_done_text))
+                    binding.txtStatusPengerjaan.setBackgroundResource(R.drawable.bg_badge_done)
                 }
                 "proses", "dicuci" -> {
-                    binding.txtStatusPengerjaan.setTextColor(ContextCompat.getColor(context, R.color.status_warning))
-                    binding.txtStatusPengerjaan.setBackgroundResource(R.drawable.bg_badge_warning)
+                    binding.txtStatusPengerjaan.setTextColor(ContextCompat.getColor(context, R.color.primary_blue))
+                    binding.txtStatusPengerjaan.setBackgroundResource(R.drawable.bg_badge_process)
                 }
                 "menunggu", "belum dicuci" -> {
-                    binding.txtStatusPengerjaan.setTextColor(ContextCompat.getColor(context, R.color.primary_blue))
-                    binding.txtStatusPengerjaan.setBackgroundResource(R.drawable.bg_badge_info)
+                    binding.txtStatusPengerjaan.setTextColor(ContextCompat.getColor(context, R.color.status_pending_text))
+                    binding.txtStatusPengerjaan.setBackgroundResource(R.drawable.bg_badge_pending)
                 }
                 else -> {
-                    binding.txtStatusPengerjaan.setTextColor(ContextCompat.getColor(context, R.color.text_secondary))
-                    binding.txtStatusPengerjaan.setBackgroundResource(R.drawable.bg_badge_neutral)
+                    binding.txtStatusPengerjaan.setTextColor(ContextCompat.getColor(context, R.color.primary_blue))
+                    binding.txtStatusPengerjaan.setBackgroundResource(R.drawable.bg_badge_process)
                 }
             }
 
             binding.txtStatusPembayaran.text = order.statusPembayaran
             if (order.statusPembayaran.equals("Lunas", ignoreCase = true)) {
-                binding.txtStatusPembayaran.setTextColor(ContextCompat.getColor(context, R.color.status_success))
-                binding.txtStatusPembayaran.setBackgroundResource(R.drawable.bg_badge_success)
+                binding.txtStatusPembayaran.setTextColor(ContextCompat.getColor(context, R.color.status_done_text))
+                binding.txtStatusPembayaran.setBackgroundResource(R.drawable.bg_badge_done)
             } else {
-                binding.txtStatusPembayaran.setTextColor(ContextCompat.getColor(context, R.color.status_error))
-                binding.txtStatusPembayaran.setBackgroundResource(R.drawable.bg_badge_danger)
+                binding.txtStatusPembayaran.setTextColor(ContextCompat.getColor(context, R.color.status_pending_text))
+                binding.txtStatusPembayaran.setBackgroundResource(R.drawable.bg_badge_pending)
             }
 
             binding.btnKirimWa.setOnClickListener {

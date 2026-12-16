@@ -35,7 +35,7 @@ open class LoginActivity : AppCompatActivity() {
 
             lifecycleScope.launch {
                 try {
-                    // Cek kueri ke Supabase tabel users
+                    // 1. Cek kueri ke Supabase tabel users
                     val emailQuery = "eq.$inputUserOrEmail"
                     val passwordQuery = "eq.$password"
                     val response = SupabaseApiClient.apiService.loginUser(emailQuery, passwordQuery)
@@ -56,43 +56,46 @@ open class LoginActivity : AppCompatActivity() {
                         finish()
                         return@launch
                     }
-
-                    // Fallback cek kueri lokal jika offline / rule bawaan
-                    val savedUsername = userPref.getString("username", null)
-                    val savedPassword = userPref.getString("password", null)
-
-                    val isRule1Valid = inputUserOrEmail == password
-                    val isRule2Valid = !savedUsername.isNullOrEmpty() &&
-                            inputUserOrEmail == savedUsername &&
-                            password == savedPassword
-
-                    if (isRule1Valid || isRule2Valid) {
-                        val editor = sessionPref.edit()
-                        editor.putBoolean("isLogin", true)
-                        editor.putString("username", inputUserOrEmail)
-                        editor.apply()
-
-                        Toast.makeText(this@LoginActivity, "Login Berhasil!", Toast.LENGTH_SHORT).show()
-
-                        val intent = Intent(this@LoginActivity, MainActivity::class.java)
-                        startActivity(intent)
-                        finish()
-                    } else {
-                        MaterialAlertDialogBuilder(this@LoginActivity)
-                            .setTitle("Gagal Login")
-                            .setMessage("Email/Username atau password salah! Silahkan periksa akun Anda di Supabase.")
-                            .setPositiveButton("OK", null)
-                            .show()
-                    }
                 } catch (e: Exception) {
-                    Log.e("SUPABASE_LOGIN", "Error login: ${e.message}", e)
+                    Log.e("SUPABASE_LOGIN", "Exception Supabase: ${e.message}", e)
+                }
+
+                // 2. Fallback cek kueri lokal jika offline / akun terdaftar lokal
+                val savedUsername = userPref.getString("username", null)
+                val savedPassword = userPref.getString("password", null)
+                val savedName = userPref.getString("name", inputUserOrEmail)
+
+                val isRule1Valid = inputUserOrEmail.equals(password, ignoreCase = true)
+                val isRule2Valid = !savedUsername.isNullOrEmpty() &&
+                        inputUserOrEmail.equals(savedUsername, ignoreCase = true) &&
+                        password == savedPassword
+
+                if (isRule1Valid || isRule2Valid) {
+                    val displayName = if (isRule2Valid && !savedName.isNullOrEmpty()) savedName else inputUserOrEmail
+
+                    val editor = sessionPref.edit()
+                    editor.putBoolean("isLogin", true)
+                    editor.putString("username", displayName)
+                    editor.apply()
+
+                    Toast.makeText(this@LoginActivity, "Login Berhasil! Selamat Datang $displayName", Toast.LENGTH_SHORT).show()
+
+                    val intent = Intent(this@LoginActivity, MainActivity::class.java)
+                    startActivity(intent)
+                    finish()
+                } else {
                     MaterialAlertDialogBuilder(this@LoginActivity)
                         .setTitle("Gagal Login")
-                        .setMessage("Tidak dapat terhubung: ${e.localizedMessage}")
+                        .setMessage("Email/Username atau password salah!\n\nAturan Login WashTrack:\n1. Masukkan Username & Password akun terdaftar.\n2. Atau masukkan Username & Password dengan kata yang SAMA (Contoh: Username: admin, Password: admin).")
                         .setPositiveButton("OK", null)
                         .show()
                 }
             }
+        }
+
+        binding.btnForgotPassword.setOnClickListener {
+            val intent = Intent(this, ForgotPasswordActivity::class.java)
+            startActivity(intent)
         }
 
         binding.btnRegister.setOnClickListener {

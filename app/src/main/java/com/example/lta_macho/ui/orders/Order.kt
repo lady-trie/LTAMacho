@@ -10,5 +10,7 @@ data class Order(
     val jenisLayanan: String,
     val totalBiaya: String,
     val statusPengerjaan: String,
-    val statusPembayaran: String
+    val statusPembayaran: String,
+    val fotoPath: String? = null,
+    val tanggal: String? = null
 ) : Serializable

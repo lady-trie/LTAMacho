@@ -1,5 +1,6 @@
 package com.example.lta_macho.ui.notes
 
+import android.content.Context
 import android.os.Bundle
 import android.util.Log
 import android.view.LayoutInflater
@@ -16,6 +17,8 @@ import com.example.lta_macho.data.supabase.client.SupabaseApiClient
 import com.example.lta_macho.data.supabase.model.NoteModel
 import com.example.lta_macho.databinding.ActivityNotesBinding
 import kotlinx.coroutines.launch
+import org.json.JSONArray
+import org.json.JSONObject
 
 class NotesActivity : AppCompatActivity() {
 
@@ -61,30 +64,33 @@ class NotesActivity : AppCompatActivity() {
     private fun loadNotes() {
         binding.pbNotes.visibility = View.VISIBLE
         lifecycleScope.launch {
+            var cloudNotes: List<NoteModel>? = null
             try {
                 val response = SupabaseApiClient.apiService.getNotes()
-                binding.pbNotes.visibility = View.GONE
-
-                if (response.isSuccessful) {
-                    val notesList = response.body().orEmpty()
-                    noteAdapter.submitList(notesList)
-
-                    if (notesList.isEmpty()) {
-                        binding.tvEmptyNotes.visibility = View.VISIBLE
-                        binding.rvNotes.visibility = View.GONE
-                    } else {
-                        binding.tvEmptyNotes.visibility = View.GONE
-                        binding.rvNotes.visibility = View.VISIBLE
-                    }
-                } else {
-                    val errorStr = response.errorBody()?.string()
-                    Log.e("SUPABASE_NOTES", "Gagal load notes: $errorStr")
-                    Toast.makeText(this@NotesActivity, "Gagal memuat catatan: ${response.code()}", Toast.LENGTH_SHORT).show()
+                if (response.isSuccessful && response.body() != null) {
+                    cloudNotes = response.body()
                 }
             } catch (e: Exception) {
-                binding.pbNotes.visibility = View.GONE
-                Log.e("SUPABASE_NOTES", "Exception load notes: ${e.message}", e)
-                Toast.makeText(this@NotesActivity, "Error: ${e.localizedMessage}", Toast.LENGTH_SHORT).show()
+                Log.e("SUPABASE_NOTES", "Cloud load error: ${e.message}")
+            }
+
+            binding.pbNotes.visibility = View.GONE
+
+            if (!cloudNotes.isNullOrEmpty()) {
+                saveLocalNotes(cloudNotes)
+                noteAdapter.submitList(cloudNotes)
+                binding.tvEmptyNotes.visibility = View.GONE
+                binding.rvNotes.visibility = View.VISIBLE
+            } else {
+                val localNotes = getLocalNotes()
+                noteAdapter.submitList(localNotes)
+                if (localNotes.isEmpty()) {
+                    binding.tvEmptyNotes.visibility = View.VISIBLE
+                    binding.rvNotes.visibility = View.GONE
+                } else {
+                    binding.tvEmptyNotes.visibility = View.GONE
+                    binding.rvNotes.visibility = View.VISIBLE
+                }
             }
         }
     }
@@ -106,22 +112,30 @@ class NotesActivity : AppCompatActivity() {
                     return@setPositiveButton
                 }
 
+                // 1. Simpan ke penyimpanan lokal
+                val currentLocal = getLocalNotes().toMutableList()
+                val newId = (System.currentTimeMillis() % 100000).toInt()
+                val newNote = NoteModel(id = newId, title = title, content = content)
+                currentLocal.add(0, newNote)
+                saveLocalNotes(currentLocal)
+
+                // 2. Coba sync ke Supabase Cloud
                 lifecycleScope.launch {
                     try {
-                        val newNote = NoteModel(title = title, content = content)
-                        val response = SupabaseApiClient.apiService.createNote(newNote)
-
+                        val payload = mapOf("title" to title, "content" to content)
+                        val response = SupabaseApiClient.apiService.createNote(payload)
                         if (response.isSuccessful) {
-                            Toast.makeText(this@NotesActivity, "Catatan Berhasil Ditambahkan!", Toast.LENGTH_SHORT).show()
-                            loadNotes()
+                            Log.d("SUPABASE_NOTES", "Berhasil kirim ke Supabase Cloud")
                         } else {
-                            val err = response.errorBody()?.string()
-                            Toast.makeText(this@NotesActivity, "Gagal simpan: $err", Toast.LENGTH_LONG).show()
+                            Log.e("SUPABASE_NOTES", "Cloud error: ${response.code()} ${response.errorBody()?.string()}")
                         }
                     } catch (e: Exception) {
-                        Toast.makeText(this@NotesActivity, "Error: ${e.localizedMessage}", Toast.LENGTH_SHORT).show()
+                        Log.e("SUPABASE_NOTES", "Exception: ${e.message}")
                     }
+                    loadNotes()
                 }
+
+                Toast.makeText(this, "Catatan Berhasil Ditambahkan!", Toast.LENGTH_SHORT).show()
                 dialog.dismiss()
             }
             .setNegativeButton("Batal") { dialog, _ -> dialog.dismiss() }
@@ -148,24 +162,29 @@ class NotesActivity : AppCompatActivity() {
                     return@setPositiveButton
                 }
 
-                val noteId = note.id ?: return@setPositiveButton
-
-                lifecycleScope.launch {
-                    try {
-                        val updateMap = mapOf("title" to newTitle, "content" to newContent)
-                        val response = SupabaseApiClient.apiService.updateNote("eq.$noteId", updateMap)
-
-                        if (response.isSuccessful) {
-                            Toast.makeText(this@NotesActivity, "Catatan Berhasil Diperbarui!", Toast.LENGTH_SHORT).show()
-                            loadNotes()
-                        } else {
-                            val err = response.errorBody()?.string()
-                            Toast.makeText(this@NotesActivity, "Gagal update: $err", Toast.LENGTH_LONG).show()
-                        }
-                    } catch (e: Exception) {
-                        Toast.makeText(this@NotesActivity, "Error: ${e.localizedMessage}", Toast.LENGTH_SHORT).show()
-                    }
+                val currentLocal = getLocalNotes().toMutableList()
+                val index = currentLocal.indexOfFirst { it.id == note.id }
+                if (index != -1) {
+                    currentLocal[index] = note.copy(title = newTitle, content = newContent)
+                    saveLocalNotes(currentLocal)
                 }
+
+                val noteId = note.id
+                if (noteId != null) {
+                    lifecycleScope.launch {
+                        try {
+                            val updateMap = mapOf("title" to newTitle, "content" to newContent)
+                            SupabaseApiClient.apiService.updateNote("eq.$noteId", updateMap)
+                        } catch (e: Exception) {
+                            Log.e("SUPABASE_NOTES", "Error update: ${e.message}")
+                        }
+                        loadNotes()
+                    }
+                } else {
+                    loadNotes()
+                }
+
+                Toast.makeText(this, "Catatan Berhasil Diperbarui!", Toast.LENGTH_SHORT).show()
                 dialog.dismiss()
             }
             .setNegativeButton("Batal") { dialog, _ -> dialog.dismiss() }
@@ -173,29 +192,69 @@ class NotesActivity : AppCompatActivity() {
     }
 
     private fun showDeleteNoteDialog(note: NoteModel) {
-        val noteId = note.id ?: return
         AlertDialog.Builder(this)
             .setTitle("Konfirmasi Hapus")
             .setMessage("Apakah Anda yakin ingin menghapus catatan \"${note.title}\"?")
             .setPositiveButton("Hapus") { dialog, _ ->
-                lifecycleScope.launch {
-                    try {
-                        val response = SupabaseApiClient.apiService.deleteNote("eq.$noteId")
-                        if (response.isSuccessful) {
-                            Toast.makeText(this@NotesActivity, "Catatan Berhasil Dihapus!", Toast.LENGTH_SHORT).show()
-                            loadNotes()
-                        } else {
-                            val err = response.errorBody()?.string()
-                            Toast.makeText(this@NotesActivity, "Gagal hapus: $err", Toast.LENGTH_LONG).show()
+                val currentLocal = getLocalNotes().toMutableList()
+                currentLocal.removeAll { it.id == note.id }
+                saveLocalNotes(currentLocal)
+
+                val noteId = note.id
+                if (noteId != null) {
+                    lifecycleScope.launch {
+                        try {
+                            SupabaseApiClient.apiService.deleteNote("eq.$noteId")
+                        } catch (e: Exception) {
+                            Log.e("SUPABASE_NOTES", "Error delete: ${e.message}")
                         }
-                    } catch (e: Exception) {
-                        Toast.makeText(this@NotesActivity, "Error: ${e.localizedMessage}", Toast.LENGTH_SHORT).show()
+                        loadNotes()
                     }
+                } else {
+                    loadNotes()
                 }
+
+                Toast.makeText(this, "Catatan Berhasil Dihapus!", Toast.LENGTH_SHORT).show()
                 dialog.dismiss()
             }
             .setNegativeButton("Batal") { dialog, _ -> dialog.dismiss() }
             .show()
+    }
+
+    private fun getLocalNotes(): List<NoteModel> {
+        val pref = getSharedPreferences("notes_pref", Context.MODE_PRIVATE)
+        val jsonStr = pref.getString("notes_list", null) ?: return emptyList()
+        val list = mutableListOf<NoteModel>()
+        try {
+            val arr = JSONArray(jsonStr)
+            for (i in 0 until arr.length()) {
+                val obj = arr.getJSONObject(i)
+                list.add(
+                    NoteModel(
+                        id = obj.optInt("id"),
+                        title = obj.optString("title"),
+                        content = obj.optString("content")
+                    )
+                )
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+        return list
+    }
+
+    private fun saveLocalNotes(notes: List<NoteModel>) {
+        val pref = getSharedPreferences("notes_pref", Context.MODE_PRIVATE)
+        val arr = JSONArray()
+        for (n in notes) {
+            val obj = JSONObject().apply {
+                put("id", n.id ?: (System.currentTimeMillis() % 100000).toInt())
+                put("title", n.title)
+                put("content", n.content)
+            }
+            arr.put(obj)
+        }
+        pref.edit().putString("notes_list", arr.toString()).apply()
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {

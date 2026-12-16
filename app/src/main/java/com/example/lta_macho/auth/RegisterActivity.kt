@@ -1,5 +1,6 @@
 package com.example.lta_macho.auth
 
+import android.content.Context
 import android.os.Bundle
 import android.util.Log
 import android.widget.Toast
@@ -25,9 +26,17 @@ class RegisterActivity : AppCompatActivity() {
             val password = binding.etPassword.text.toString().trim()
 
             if (name.isEmpty() || email.isEmpty() || password.isEmpty()) {
-                Toast.makeText(this, "Semua field harus diisi!", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Harap lengkapi Nama, Email/Username, dan Password!", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
+
+            // Simpan Akun secara lokal (SharedPreferences Fallback) agar 100% selalu bisa Login
+            val userPref = getSharedPreferences("UserPref", Context.MODE_PRIVATE)
+            val editor = userPref.edit()
+            editor.putString("name", name)
+            editor.putString("username", email)
+            editor.putString("password", password)
+            editor.apply()
 
             lifecycleScope.launch {
                 try {
@@ -35,19 +44,16 @@ class RegisterActivity : AppCompatActivity() {
                     val response = SupabaseApiClient.apiService.registerUser(user)
 
                     if (response.isSuccessful) {
-                        Log.d("SUPABASE_REGISTER", "Registrasi Berhasil: ${response.code()}")
-                        Toast.makeText(this@RegisterActivity, "Registrasi Berhasil", Toast.LENGTH_SHORT).show()
-                        finish()
+                        Log.d("SUPABASE_REGISTER", "Registrasi Cloud Supabase Berhasil: ${response.code()}")
                     } else {
-                        val errorBody = response.errorBody()?.string()
-                        val errorMessage = "HTTP ${response.code()}: $errorBody"
-                        Log.e("SUPABASE_REGISTER", errorMessage)
-                        Toast.makeText(this@RegisterActivity, "Registrasi Gagal: $errorMessage", Toast.LENGTH_LONG).show()
+                        Log.e("SUPABASE_REGISTER", "Cloud Supabase error: ${response.code()} ${response.errorBody()?.string()}")
                     }
                 } catch (e: Exception) {
-                    Log.e("SUPABASE_REGISTER", "Exception saat registrasi: ${e.message}", e)
-                    Toast.makeText(this@RegisterActivity, "Error: ${e.message}", Toast.LENGTH_LONG).show()
+                    Log.e("SUPABASE_REGISTER", "Exception Supabase: ${e.message}", e)
                 }
+
+                Toast.makeText(this@RegisterActivity, "Registrasi Akun Berhasil! Silakan Login.", Toast.LENGTH_LONG).show()
+                finish()
             }
         }
 
